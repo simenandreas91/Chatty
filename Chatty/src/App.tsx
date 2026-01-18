@@ -86,10 +86,7 @@ function App() {
   useEffect(() => {
     if (!currentUser) return;
 
-    // Request permission on mount if not granted
-    if (Notification.permission === 'default') {
-      Notification.requestPermission();
-    }
+    // Permission request removed as we use alert() now
 
     let lastCheckTime = new Date().toISOString().replace('T', ' ').split('.')[0];
 
@@ -109,15 +106,10 @@ function App() {
           // Avoid notifying for messages we JUST mounted with by buffering a bit? 
           // Using lastCheckTime handles "since". 
 
-          const senderName = msg.sender.value; // Ideally we'd map ID to name, but for notification, ID is fallback or we need to lookup
+          const senderName = msg.senderName || msg.sender.value;
 
-          if (Notification.permission === 'granted') {
-            // Try to find sender name from our users list if possible, or just say "New Message"
-            new Notification(`New Message from ${senderName}`, {
-              body: msg.message,
-              icon: '/vite.svg' // Placeholder
-            });
-          }
+          // ServiceNow-style alert for new messages
+          alert(`New Message from ${senderName}: ${msg.message}`);
         });
         lastCheckTime = now;
       } else {

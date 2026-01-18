@@ -20,6 +20,7 @@ export interface ChatMessage {
         link: string;
         value: string;
     };
+    senderName?: string; // Added for notifications
     recipient: {
         link: string;
         value: string;
@@ -173,10 +174,26 @@ export const api = {
                 params: {
                     sysparm_query: query,
                     sysparm_fields: 'sys_id,sys_created_on,message,sender,recipient',
-                    sysparm_limit: 10
+                    sysparm_limit: 10,
+                    sysparm_display_value: 'all'
                 }
             });
-            return response.data.result;
+
+            // Map the 'all' format back to flat format used by app
+            return response.data.result.map((item: any) => ({
+                sys_id: item.sys_id.value,
+                sys_created_on: item.sys_created_on.value,
+                message: item.message.value,
+                sender: {
+                    link: item.sender.link,
+                    value: item.sender.value
+                },
+                senderName: item.sender.display_value,
+                recipient: {
+                    link: item.recipient.link,
+                    value: item.recipient.value
+                }
+            }));
         } catch (error) {
             console.error('Error checking new messages:', error);
             return [];
