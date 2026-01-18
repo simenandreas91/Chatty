@@ -164,5 +164,22 @@ export const api = {
             console.error('Error fetching recent conversations:', error);
             return [];
         }
+    },
+
+    getNewMessages: async (userId: string, since: string): Promise<ChatMessage[]> => {
+        try {
+            const query = `recipient=${userId}^sys_created_on>${since}^ORDERBYDESCsys_created_on`;
+            const response = await axios.get(TABLE_MESSAGES, {
+                params: {
+                    sysparm_query: query,
+                    sysparm_fields: 'sys_id,sys_created_on,message,sender,recipient',
+                    sysparm_limit: 10
+                }
+            });
+            return response.data.result;
+        } catch (error) {
+            console.error('Error checking new messages:', error);
+            return [];
+        }
     }
 };

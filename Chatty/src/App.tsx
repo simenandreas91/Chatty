@@ -82,6 +82,57 @@ function App() {
     return () => clearInterval(interval)
   }, [currentUser, selectedUser])
 
+  // Global Notification Polling
+  useEffect(() => {
+    if (!currentUser) return;
+
+    // Request permission on mount if not granted
+    if (Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+
+    let lastCheckTime = new Date().toISOString().replace('T', ' ').split('.')[0];
+
+    const checkNewMessages = async () => {
+      // Only notify if window is hidden OR if we are not chatting with the sender
+      // But for simplicity, let's just fetch all new messages for me since last check
+
+      const now = new Date().toISOString().replace('T', ' ').split('.')[0];
+      const newMsgs = await api.getNewMessages(currentUser.sys_id, lastCheckTime);
+
+      if (newMsgs && newMsgs.length > 0) {
+        newMsgs.forEach(msg => {
+          // Don't notify if I sent it (shouldn't happen with recipient=me query)
+          // Don't notify if I am currently viewing this conversation?
+          // For now, let's just notify. Browser handles de-duping usually or we see multiple.
+
+          // Avoid notifying for messages we JUST mounted with by buffering a bit? 
+          // Using lastCheckTime handles "since". 
+
+          const senderName = msg.sender.value; // Ideally we'd map ID to name, but for notification, ID is fallback or we need to lookup
+
+          if (Notification.permission === 'granted') {
+            // Try to find sender name from our users list if possible, or just say "New Message"
+            new Notification(`New Message from ${senderName}`, {
+              body: msg.message,
+              icon: '/vite.svg' // Placeholder
+            });
+          }
+        });
+        lastCheckTime = now;
+      } else {
+        // If no messages, still forward time so we don't re-fetch old ones if we restart?
+        // Actually, keep lastCheckTime as is? No, set to row to avoid gap? 
+        // ServiceNow "sys_created_on > time" ensures we only get new ones. 
+        // We should update lastCheckTime to "now" regardless to keep moving window forward.
+        lastCheckTime = now;
+      }
+    };
+
+    const interval = setInterval(checkNewMessages, 5000); // Check every 5s
+    return () => clearInterval(interval);
+  }, [currentUser]);
+
   const handleSendMessage = async (text: string) => {
     if (!currentUser || !selectedUser) return
 
